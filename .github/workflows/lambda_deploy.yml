@@ -149,8 +149,9 @@ jobs:
       - name: Check deploy
         run: |
           cd ./${{inputs.app_path_prefix}}/${{inputs.app_path}}
-          # This step holds the deploy role: every package must be hash-pinned.
-          # Regenerate the public pins with: uv pip compile --generate-hashes --python-version 3.12
+          # This step holds the deploy role: every package must be a hash-pinned wheel.
+          # Public pins: `uv pip compile --generate-hashes --python-version 3.12` on pytest, PyYAML,
+          # structlog, typing-extensions. saga-py-test-helpers hashes come from CodeArtifact.
           cat > "$RUNNER_TEMP/ci-check-requirements.txt" <<'EOF'
           iniconfig==2.3.1 \
               --hash=sha256:67f4b9c50da0dedf52af349e7749a80a9057a5031199791b906c3bb3ae878960 \
@@ -254,6 +255,6 @@ jobs:
               --hash=sha256:0a0c63da6f6341837935f2620a08910d416953823fc70f6de658b9f3ba6eafae
           EOF
           if [ -f src/tests/ci_checks/test_deployed.py ]; then
-            pip install --require-hashes -r "$RUNNER_TEMP/ci-check-requirements.txt" -i $AWS_INDEX_URL
+            pip install --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/ci-check-requirements.txt" -i $AWS_INDEX_URL
             DEPLOY_ENV=$config_env IS_CI=True pytest src/tests/ci_checks/test_deployed.py
           fi
